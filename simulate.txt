@@ -1,0 +1,452 @@
+==============================================================================
+  SIMULATE & VISUALIZE — SmartExpense
+  How to run, test, and see the app locally on your computer and phone
+==============================================================================
+
+This file covers everything you need to see the app running and test every
+feature — including how to simulate bank SMS messages on an emulator without
+needing a real bank account.
+
+
+==============================================================================
+PART 1 — RUNNING ON YOUR COMPUTER (Android Emulator)
+==============================================================================
+
+An emulator is a virtual Android phone that runs on your computer. You don't
+need a physical device to develop and test most features.
+
+------------------------------------------------------------------------------
+Step 1 — Create an Android Virtual Device (AVD)
+------------------------------------------------------------------------------
+
+1. Open Android Studio
+2. Click "More Actions" → "Virtual Device Manager" (or Tools → Device Manager)
+3. Click "Create Device"
+4. Choose a hardware profile:
+     Recommended: Pixel 6  (good screen size, API 34 support)
+5. Select a system image:
+     Recommended: API 34 (Android 14), x86_64, Google APIs
+     Click "Download" next to it if not already installed
+6. Name it "SmartExpense_Dev" and click Finish
+7. Click the Play ▶ button to start the emulator
+
+Wait for it to fully boot (takes 1–2 minutes the first time).
+
+------------------------------------------------------------------------------
+Step 2 — Run the app on the emulator
+------------------------------------------------------------------------------
+
+With the emulator running, open a terminal in your project folder and run:
+
+  npx expo run:android
+
+This will:
+  - Compile the native Android code (takes 5–10 min on first run)
+  - Install the app on the emulator
+  - Launch Metro bundler
+  - Open the app automatically
+
+For all subsequent runs (after the first build), use:
+  npx expo start --dev-client
+
+Then press "a" in the terminal to open on Android.
+
+TIP: Keep the emulator running between sessions — the second launch is instant.
+
+------------------------------------------------------------------------------
+Step 3 — Enable hot reload
+------------------------------------------------------------------------------
+
+While the app is running:
+  - Shake the emulator: Ctrl+M (Windows/Linux) or Cmd+M (Mac)
+    OR press the emulator's menu button
+  - Tap "Enable Fast Refresh"
+
+Now every time you save a .js file, the app updates instantly without rebuilding.
+
+------------------------------------------------------------------------------
+Step 4 — Open the developer menu
+------------------------------------------------------------------------------
+
+  Ctrl+M (Windows/Linux) inside the emulator window
+
+Useful options:
+  - "Reload"             — full reload of the JS bundle
+  - "Open Debugger"      — opens Chrome DevTools for JS debugging
+  - "Toggle Inspector"   — tap any UI element to see its styles and layout
+  - "Performance Monitor"— frame rate and memory overlay
+
+
+==============================================================================
+PART 2 — RUNNING ON YOUR PHYSICAL ANDROID PHONE
+==============================================================================
+
+Using a real phone lets you test SMS parsing and biometric auth with actual
+hardware — features that are limited on emulators.
+
+------------------------------------------------------------------------------
+Step 1 — Enable Developer Mode on your phone
+------------------------------------------------------------------------------
+
+1. Go to Settings → About Phone
+2. Find "Build Number" (may be under "Software Information")
+3. Tap it 7 times rapidly
+4. You'll see "You are now a developer!"
+5. Go back to Settings → Developer Options
+6. Enable:
+     - "USB Debugging"
+     - "Install via USB"
+
+------------------------------------------------------------------------------
+Step 2 — Connect your phone to your computer
+------------------------------------------------------------------------------
+
+1. Connect via USB cable
+2. On your phone, accept the "Allow USB debugging?" prompt → tap "Always allow"
+3. Verify it's connected:
+
+   Open a terminal and run:
+     adb devices
+
+   You should see something like:
+     List of devices attached
+     R3CN90ABCDE    device
+
+   If it shows "unauthorized", re-accept the debugging prompt on your phone.
+
+------------------------------------------------------------------------------
+Step 3 — Run the app on your phone
+------------------------------------------------------------------------------
+
+With your phone connected, run:
+
+  npx expo run:android
+
+Expo will detect your phone and install the app directly on it.
+
+For subsequent launches:
+  npx expo start --dev-client
+  Press "a" (it will install on your connected phone)
+
+------------------------------------------------------------------------------
+Step 4 — Use your phone wirelessly (optional, convenient)
+------------------------------------------------------------------------------
+
+After the first USB run, you can switch to Wi-Fi:
+
+1. Make sure phone and computer are on the same Wi-Fi network
+2. In a terminal:
+     adb tcpip 5555
+     adb connect <YOUR_PHONE_IP>:5555
+
+   Find your phone IP: Settings → About → Status → IP Address
+
+3. Unplug the USB cable
+4. Run: npx expo start --dev-client
+   The app on your phone will still connect via Wi-Fi
+
+
+==============================================================================
+PART 3 — SIMULATING BANK SMS ON THE EMULATOR
+==============================================================================
+
+The emulator cannot receive real SMS from banks. Use ADB to inject fake SMS
+messages and test how the parser handles them.
+
+------------------------------------------------------------------------------
+ADB SMS injection command (run in terminal while emulator is open)
+------------------------------------------------------------------------------
+
+  adb emu sms send <SENDER_ID> "<MESSAGE_BODY>"
+
+The SENDER_ID simulates the bank's shortcode. MESSAGE_BODY is the SMS text.
+
+NOTE: The SMS arrives as a real Android notification in the emulator.
+      The app's SmsListener will process it exactly as it would on a real phone.
+
+------------------------------------------------------------------------------
+Sample SMS messages to test with (copy and run these)
+------------------------------------------------------------------------------
+
+These are realistic bank SMS formats the parser is designed to handle.
+
+--- HDFC Debit (food) ---
+  adb emu sms send HDFCBK "Your A/c XX1234 debited INR 450.00 on 28-Apr-26 at Swiggy. Avl Bal INR 12,340.50"
+
+--- ICICI Credit Card Purchase (shopping) ---
+  adb emu sms send ICICIB "INR 2,199.00 spent on ICICI Bank Credit Card XX5678 at Amazon on 28-Apr-26. Avail Credit: INR 48,000"
+
+--- Axis Bank Debit (transport) ---
+  adb emu sms send AXISBK "Dear Customer, Rs.350.00 debited from A/c XX9012 at UBER on 28-04-26. Available balance: Rs.8,450.00"
+
+--- UPI Transfer (transfer category) ---
+  adb emu sms send GPAY "INR 1,000 transferred to Rahul Sharma via UPI on 28-Apr-2026. UPI Ref: 123456789"
+
+--- SBI ATM Withdrawal ---
+  adb emu sms send SBIINB "ATM cash withdrawal of INR 5,000.00 from A/c XX3456 on 28.04.2026. Avl Bal Rs.15,200.00"
+
+--- Kotak Debit (entertainment) ---
+  adb emu sms send KOTAKB "Rs. 649 debited from your Kotak A/c XX7890 for Netflix on 28-Apr-26. Available bal: Rs.22,100"
+
+--- Paytm Payment (utilities) ---
+  adb emu sms send PAYTM "Your Paytm wallet debited by Rs.899 for Jio Recharge on 28-Apr-2026. Available balance: Rs.1,250"
+
+--- An SMS that should NOT be parsed (unknown sender) ---
+  adb emu sms send FRIEND "Hey, let's catch up tomorrow!"
+
+--- An SMS that should NOT be parsed (no amount pattern) ---
+  adb emu sms send HDFCBK "Your HDFC Bank statement for Apr 2026 is ready. Login to NetBanking to view."
+
+--- Duplicate test: send this twice to verify duplicate detection ---
+  adb emu sms send ICICIB "INR 500.00 spent at BigBazaar on 28-Apr-26. Card XX1111"
+  adb emu sms send ICICIB "INR 500.00 spent at BigBazaar on 28-Apr-26. Card XX1111"
+  (Second one should be silently dropped — only 1 expense created)
+
+------------------------------------------------------------------------------
+How to send multiple SMS at once (test script)
+------------------------------------------------------------------------------
+
+Create a file called test-sms.bat (Windows) with:
+
+  @echo off
+  adb emu sms send HDFCBK "Your A/c debited INR 450.00 at Swiggy on 28-Apr-26"
+  adb emu sms send AXISBK "Rs.350.00 debited at UBER on 28-04-26"
+  adb emu sms send ICICIB "INR 2,199.00 spent at Amazon on 28-Apr-26"
+  adb emu sms send KOTAKB "Rs.649 debited for Netflix on 28-Apr-26"
+  adb emu sms send SBIINB "Rs.120.00 debited at Apollo Pharmacy on 28-Apr-26"
+  echo Done. Check the app for 5 new expenses.
+
+Run it with:  test-sms.bat
+
+You should see all 5 expenses appear in the app with correct categories.
+
+
+==============================================================================
+PART 4 — TESTING AUTHENTICATION LOCALLY
+==============================================================================
+
+--- PIN setup (first launch) ---
+1. Clear the app's data to simulate a fresh install:
+     adb shell pm clear com.yourname.smartexpense
+2. Relaunch the app — PIN Setup screen should appear
+3. Enter a 4-digit PIN, e.g., 1234
+4. Confirm the PIN
+5. Skip or enable biometric when prompted
+
+--- PIN lock test ---
+1. Unlock the app with your PIN
+2. Press the Home button (go to background)
+3. Wait 60+ seconds
+4. Return to the app — Lock Screen should appear
+5. Enter PIN to unlock
+
+--- Wrong PIN lockout test ---
+1. On the Lock Screen, enter the wrong PIN 5 times
+2. Input should be disabled with a 30-second countdown
+3. After 30 seconds, try again
+
+--- Biometric on emulator ---
+Emulators support simulated fingerprint via:
+  adb -e emu finger touch 1
+
+This sends a fingerprint "1" to the emulator.
+To make it work:
+  1. Set up a fingerprint in the emulator:
+     Emulator Settings → Security → Fingerprint
+     Enroll using: adb -e emu finger touch 1
+  2. Enable biometric in the SmartExpense app (Settings)
+  3. Lock the app, return to it
+  4. Run: adb -e emu finger touch 1
+  5. The app should unlock
+
+
+==============================================================================
+PART 5 — TESTING GOOGLE DRIVE SYNC LOCALLY
+==============================================================================
+
+Drive sync requires a real Google account. You can test it during development
+using your own personal Google account.
+
+--- First-time sync setup ---
+1. In the app, go to Settings
+2. Tap "Sync to Drive"
+3. A Google Sign-In sheet will appear — sign in with your Google account
+4. Accept the Drive permission (drive.file scope only)
+5. The sync will run — check your Google Drive for a "SmartExpense" folder
+6. Open the CSV file to verify formatting
+
+--- Verifying the CSV ---
+The uploaded file should:
+  - Open correctly in Excel / Google Sheets
+  - Have the header: ID, Date, Amount, Currency, Merchant, Category, Description, Source, Created At
+  - Show amounts with 2 decimal places (e.g., 450.00 not 450)
+  - Show dates in "YYYY-MM-DD HH:MM:SS" format
+  - Have cells with commas wrapped in double-quotes
+
+--- Testing sync error handling ---
+To simulate a network failure:
+  1. On the emulator: Settings → Network & Internet → Wi-Fi → turn off
+  2. Tap "Sync to Drive" in the app
+  3. Should show: "Sync failed. Check your connection and try again."
+  4. Re-enable Wi-Fi and try again — should succeed
+
+
+==============================================================================
+PART 6 — RUNNING AUTOMATED TESTS (no device needed)
+==============================================================================
+
+These tests run entirely on your computer using Node.js — no emulator or phone
+required. They are fast and should be run frequently during development.
+
+--- Run all tests ---
+  npm test
+
+--- Run only unit tests (fastest, pure functions) ---
+  npm test tests/unit/
+
+--- Run only integration tests ---
+  npm test tests/integration/
+
+--- Run spec contract tests (acceptance criteria) ---
+  npm test tests/spec-validation/
+
+--- Run a single test file ---
+  npm test tests/unit/SmsParser.test.js
+
+--- Run tests in watch mode (re-runs on file save) ---
+  npm test -- --watch
+
+--- Generate a coverage report ---
+  npm run test:coverage
+  Then open: coverage/lcov-report/index.html in your browser
+
+------------------------------------------------------------------------------
+What each test type covers
+------------------------------------------------------------------------------
+
+  tests/unit/SmsParser.test.js
+    Tests the SMS regex patterns, amount normalization, date extraction,
+    merchant detection, and category inference without any device or DB.
+    If you add a new SMS pattern to specs/02-sms-parsing.md, add a test here.
+
+  tests/unit/CsvExporter.test.js
+    Tests that the CSV output has the right BOM, header, column order,
+    quoting, and number formatting. Catches CSV spec violations early.
+
+  tests/unit/formatters.test.js
+    Tests that amounts, dates, and categories display correctly.
+
+  tests/integration/ExpenseRepository.test.js
+    Tests all DB operations (insert, update, delete, filter, pagination)
+    against an in-memory SQLite database. No real file is written to disk.
+
+  tests/integration/sync.test.js
+    Tests the sync orchestration with a mocked Drive API. Verifies that
+    synced_at is updated on success, not on failure, and that zero expenses
+    prevents an upload.
+
+  tests/integration/auth.test.js
+    Tests PIN hashing, verification, and biometric toggle with mocked
+    expo-secure-store and expo-local-authentication.
+
+  tests/spec-validation/spec.contract.test.js
+    These are the acceptance criteria. Each test maps to a rule in a spec
+    file. ALL must pass before any feature is considered done.
+
+
+==============================================================================
+PART 7 — USING REACT NATIVE DEVTOOLS FOR VISUAL DEBUGGING
+==============================================================================
+
+--- Inspect UI layout ---
+1. Open developer menu: Ctrl+M in emulator
+2. Tap "Toggle Element Inspector"
+3. Tap any element in the app
+4. See: component tree, applied styles, dimensions, margins
+
+--- Inspect JS with Chrome DevTools ---
+1. Open developer menu: Ctrl+M
+2. Tap "Open JS Debugger"
+3. Chrome opens at chrome://inspect
+4. Click "inspect" under the app
+5. Use the Console, Sources, and Network tabs as normal
+
+--- View network requests (API calls to Google Drive) ---
+1. Install Flipper (free): https://fbflipper.com/
+2. Run the app in development mode
+3. Open Flipper — it auto-connects to the running app
+4. Click "Network" plugin to inspect all HTTP requests and responses
+5. You can see the exact request sent to the Drive API and its response
+
+--- View SQLite database contents ---
+1. In Flipper, install the "Databases" plugin
+2. It will show the SQLite file and let you run SQL queries live:
+     SELECT * FROM expenses ORDER BY date DESC LIMIT 10;
+     SELECT * FROM sync_records;
+3. Useful for verifying that SMS parsing wrote correct data
+
+
+==============================================================================
+PART 8 — SIMULATING A COMPLETE END-TO-END USER JOURNEY
+==============================================================================
+
+Follow this sequence to verify the full app works from scratch:
+
+  1. Clear app data (fresh install simulation):
+       adb shell pm clear com.yourname.smartexpense
+
+  2. Launch the app → PIN Setup screen appears
+
+  3. Set PIN: 1234, confirm 1234
+
+  4. Skip biometric for now
+
+  5. Dashboard appears → "No expenses yet this month"
+
+  6. Send 3 test SMS (from Part 3):
+       adb emu sms send HDFCBK "Your A/c debited INR 450.00 at Swiggy on 28-Apr-26"
+       adb emu sms send AXISBK "Rs.350.00 debited at UBER on 28-04-26"
+       adb emu sms send KOTAKB "Rs.649 debited for Netflix on 28-Apr-26"
+
+  7. Watch the snackbar notifications: "Expense added: ₹450 from HDFCBK" etc.
+
+  8. Dashboard now shows total: ₹1,449.00, categories: FOOD, TRANSPORT, ENTERTAINMENT
+
+  9. Tap Expenses tab → see 3 expense cards
+
+  10. Swipe right on the Swiggy expense → Edit screen opens
+      Change category to FOOD (should already be FOOD) → Save
+
+  11. Tap + FAB → Add Expense manually
+      Amount: 200, Category: HEALTH, Merchant: Apollo, Date: today → Save
+      Now 4 expenses total
+
+  12. Go to Settings → Sync to Drive
+      Sign in with Google if prompted
+      Tap Sync → "Synced 4 expenses to Google Drive"
+
+  13. Check your Google Drive → SmartExpense folder → a CSV file is there
+
+  14. Press Home button → wait 65 seconds → return to app
+      Lock Screen appears → enter PIN 1234 → Dashboard shown
+
+  15. Settings → Clear All Data → enter PIN 1234 to confirm
+      Dashboard shows 0 expenses again
+
+Full loop complete. Every major feature has been exercised.
+
+
+==============================================================================
+QUICK REFERENCE — MOST USEFUL ADB COMMANDS
+==============================================================================
+
+  adb devices                          List connected devices/emulators
+  adb shell pm clear com.yourname.smartexpense   Clear app data (fresh install)
+  adb emu sms send <SENDER> "<MSG>"    Inject a test SMS into emulator
+  adb -e emu finger touch 1            Simulate fingerprint on emulator
+  adb logcat -s ReactNativeJS          Show only React Native JS logs
+  adb logcat -s SmartExpense           Show only app-tagged logs
+  adb shell am force-stop com.yourname.smartexpense  Force-kill the app
+  adb install -r app-debug.apk         Install a local APK onto device
+
+==============================================================================

@@ -1,0 +1,324 @@
+==============================================================================
+  HOW TO DEVELOP WITH SDD + CLAUDE — SmartExpense
+  A beginner-friendly step-by-step workflow
+==============================================================================
+
+This file gives you a concrete, copy-paste-ready workflow for building or
+extending this project using Spec Driven Development (SDD) with Claude.
+Read this once before you start any development session.
+
+
+------------------------------------------------------------------------------
+THE MINDSET SHIFT
+------------------------------------------------------------------------------
+
+Normal (vibe) coding:
+  You → "Claude, add a feature that does X" → Claude writes code → maybe works
+
+SDD with Claude:
+  You → "Let's spec X" → Claude writes a spec → You review → Claude implements
+  from the spec → Claude writes tests from the spec → Everything is traceable
+
+The spec is a contract. Claude cannot go rogue if it has a clear contract.
+You stay in control because YOU approve the spec before any code is written.
+
+
+==============================================================================
+WORKFLOW A — Adding a Completely New Feature
+==============================================================================
+
+Use this when: you want to add something that doesn't exist yet in the app.
+Example: "I want to add a monthly budget alert"
+
+------------------------------------------------------------------------------
+STEP 1 — Start the conversation with context
+------------------------------------------------------------------------------
+
+Open Claude Code (this project) and say:
+
+  "I want to add [feature name]. Before we write any code, let's update the
+  specs. Which spec files are relevant to this feature?"
+
+Claude will identify which spec files need to be updated or created.
+
+------------------------------------------------------------------------------
+STEP 2 — Spec the feature together
+------------------------------------------------------------------------------
+
+Ask Claude to draft a spec section:
+
+  "Draft a new section for specs/06-business-rules.md that covers [feature].
+  Include: what it does, the data fields involved, validation rules,
+  edge cases, and error scenarios. Don't write any code yet."
+
+Read the spec Claude drafts. Ask yourself:
+  - Does this match what I actually want?
+  - Are there edge cases missing?
+  - Is anything ambiguous?
+
+Push back on anything unclear:
+  "What happens if the user has no expenses for that month?"
+  "What should the UI show when the budget is exceeded?"
+
+------------------------------------------------------------------------------
+STEP 3 — Lock the spec
+------------------------------------------------------------------------------
+
+Once you're happy, tell Claude:
+
+  "The spec looks good. Update specs/06-business-rules.md with this section.
+  Also check if specs/01-data-models.md or specs/05-ui-flows.md need updates."
+
+Claude will write the spec files. Review the changes before proceeding.
+
+------------------------------------------------------------------------------
+STEP 4 — Write the tests first
+------------------------------------------------------------------------------
+
+  "Now write the test cases for this feature in tests/unit/ or
+  tests/integration/ based on the spec we just wrote. Each rule in the
+  spec should have at least one test. Don't implement anything yet."
+
+The tests will fail — that's correct and expected at this stage.
+
+------------------------------------------------------------------------------
+STEP 5 — Implement
+------------------------------------------------------------------------------
+
+  "Now implement [feature] in src/[module]/[File].js per
+  specs/06-business-rules.md — [Section Name]. Only implement what
+  the spec defines."
+
+Claude will write code to satisfy the spec and make the tests pass.
+
+------------------------------------------------------------------------------
+STEP 6 — Verify
+------------------------------------------------------------------------------
+
+Run the tests:
+  npm test
+
+If tests fail, tell Claude:
+  "Test [name] is failing. Here is the output: [paste output].
+  Fix the implementation — do not change the spec or the test."
+
+Run the spec contract tests last:
+  npm test tests/spec-validation/
+
+All contract tests must pass before the feature is done.
+
+------------------------------------------------------------------------------
+STEP 7 — Done
+------------------------------------------------------------------------------
+
+Commit your changes. The spec, implementation, and tests are all in sync.
+Anyone reading the spec later will understand exactly what was built and why.
+
+
+==============================================================================
+WORKFLOW B — Fixing a Bug
+==============================================================================
+
+Use this when: something is broken and you need to fix it.
+Example: "Duplicate expenses are appearing after SMS parsing"
+
+------------------------------------------------------------------------------
+STEP 1 — Identify the relevant spec rule
+------------------------------------------------------------------------------
+
+  "I'm seeing duplicate expenses after SMS parsing. Which rule in the
+  spec covers duplicate detection?"
+
+Claude will point you to specs/02-sms-parsing.md — Duplicate Detection.
+
+------------------------------------------------------------------------------
+STEP 2 — Check if the bug is a spec violation or a spec gap
+------------------------------------------------------------------------------
+
+Ask Claude:
+
+  "Does the current implementation of ExpenseRepository.checkDuplicate()
+  match the rule in specs/02-sms-parsing.md — Duplicate Detection?
+  Show me any differences."
+
+Two outcomes:
+  A) Code doesn't match spec → fix the code (spec is correct)
+  B) Spec is unclear or incomplete → update the spec first, then fix the code
+
+NEVER fix a bug by changing the spec to match broken behavior.
+
+------------------------------------------------------------------------------
+STEP 3 — Fix
+------------------------------------------------------------------------------
+
+  "Fix ExpenseRepository.checkDuplicate() to match the duplicate detection
+  rule in specs/02-sms-parsing.md exactly."
+
+------------------------------------------------------------------------------
+STEP 4 — Add a regression test
+------------------------------------------------------------------------------
+
+  "Add a test to tests/integration/ExpenseRepository.test.js that would
+  have caught this bug, based on the spec rule."
+
+------------------------------------------------------------------------------
+STEP 5 — Verify
+------------------------------------------------------------------------------
+
+  npm test tests/integration/ExpenseRepository.test.js
+
+
+==============================================================================
+WORKFLOW C — Changing Existing Behavior
+==============================================================================
+
+Use this when: you want to change how something already works.
+Example: "I want the background lock timeout to be 2 minutes instead of 1"
+
+------------------------------------------------------------------------------
+STEP 1 — Update the spec first
+------------------------------------------------------------------------------
+
+  "Update specs/03-auth.md to change the background lock timeout from
+  60 seconds to 120 seconds. Also update src/utils/constants.js."
+
+NEVER change code behavior without updating the spec first.
+
+------------------------------------------------------------------------------
+STEP 2 — Find all affected code
+------------------------------------------------------------------------------
+
+  "Which files reference the background lock timeout? List them."
+
+------------------------------------------------------------------------------
+STEP 3 — Update consistently
+------------------------------------------------------------------------------
+
+  "Update all references to the lock timeout to use the new 120-second
+  value from constants.js."
+
+------------------------------------------------------------------------------
+STEP 4 — Update tests if needed
+------------------------------------------------------------------------------
+
+  "Are there any tests that assert the 60-second timeout? Update them to
+  reflect the new 120-second spec."
+
+
+==============================================================================
+WORKFLOW D — Understanding Existing Code
+==============================================================================
+
+Use this when: you're new to the codebase and don't know where to start.
+
+  "Walk me through how an SMS message becomes an expense record.
+  Reference the spec files as you explain each step."
+
+  "What does SmsParser.parseSms() do? Which spec section does it implement?"
+
+  "Why is the amount stored as REAL and not TEXT in SQLite?
+  Is there a spec reason for this?"
+
+Claude will explain the code in terms of the spec, which gives you the
+reasoning behind every decision, not just what the code does.
+
+
+==============================================================================
+COPY-PASTE STARTER PROMPTS
+==============================================================================
+
+Use these exact prompts at the start of a Claude session:
+
+--- STARTING A NEW SESSION ---
+"I'm working on the SmartExpense React Native app. This project uses
+Spec Driven Development. Before we do anything, read specs/00-overview.md
+and .claude/CLAUDE.md to understand the rules. Then tell me what area
+you're ready to help with."
+
+--- ADDING A FEATURE ---
+"I want to add [describe feature in plain English]. Don't write any code yet.
+First identify which spec files are affected, then draft the spec changes
+for my review."
+
+--- IMPLEMENTING FROM SPEC ---
+"Implement [function/screen name] per [specs/NN-name.md — Section Name].
+Only implement what the spec defines. Cite the spec in comments."
+
+--- WRITING TESTS ---
+"Write tests for [module] based on [specs/NN-name.md — Section Name].
+Map each spec rule to at least one test case. Tests should fail until
+the implementation is complete."
+
+--- REVIEWING IMPLEMENTATION ---
+"Review [src/path/File.js] against [specs/NN-name.md].
+List any places where the code diverges from the spec."
+
+--- ASKING ABOUT A BEHAVIOR ---
+"According to the spec, what should happen when [scenario]?
+Which spec file and section covers this?"
+
+--- UPDATING THE SPEC ---
+"Update [specs/NN-name.md] to add/change [rule]. Then check if any other
+spec files reference this and need to be updated too."
+
+
+==============================================================================
+WHAT TO DO WHEN CLAUDE GOES OFF-SPEC
+==============================================================================
+
+If Claude adds something not in the spec, say:
+
+  "That field/behavior isn't in the spec. Remove it. If we need it,
+  we'll add it to the spec first."
+
+If Claude changes a spec to match broken code, say:
+
+  "Don't change the spec to paper over a bug. The spec is correct.
+  Fix the code instead."
+
+If Claude implements more than you asked for, say:
+
+  "You've added [X] which isn't in the spec. Revert to only what
+  specs/NN-name.md defines."
+
+If Claude is unsure which spec applies, say:
+
+  "Check all spec files and tell me which one covers [behavior] before
+  implementing anything."
+
+
+==============================================================================
+QUICK REFERENCE — SPEC RULES THAT ARE MOST COMMONLY MISSED
+==============================================================================
+
+  1. Amount validation: > 0, <= 999999.99, exactly 2 decimal places
+     → specs/06-business-rules.md — Amount
+
+  2. Duplicate SMS detection: same sender + amount + date within ±60 seconds
+     → specs/02-sms-parsing.md — Duplicate Detection
+
+  3. Source field: SMS expenses MUST have raw_sms and sms_sender set
+     → specs/06-business-rules.md — Source
+
+  4. CSV BOM: the CSV file must start with a UTF-8 BOM (﻿) for Excel
+     → specs/04-google-drive-sync.md — File Encoding
+
+  5. Lock screen: hardware back press must be a no-op (no bypass)
+     → specs/03-auth.md — App Lock + specs/05-ui-flows.md — Lock Screen
+
+  6. Auth: PIN stored as bcrypt hash in expo-secure-store (NOT AsyncStorage)
+     → specs/03-auth.md — PIN Storage Rules
+
+  7. Date: SMS dates more than 1 year in the past → use current timestamp
+     → specs/06-business-rules.md — SMS Auto-Import Rules
+
+  8. Category inference: merchant name match beats SMS body match
+     → specs/06-business-rules.md — Category Auto-Assign Priority
+
+  9. Sync: only one sync at a time; zero expenses → no upload, no SyncRecord
+     → specs/06-business-rules.md — Sync Rules
+
+  10. Drive scope: only drive.file scope — not drive or drive.readonly
+      → specs/04-google-drive-sync.md — Authentication
+
+==============================================================================

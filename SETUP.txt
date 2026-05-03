@@ -1,0 +1,209 @@
+==============================================================================
+  SETUP INSTRUCTIONS — SmartExpense (React Native / Expo)
+==============================================================================
+
+PREREQUISITES
+-------------
+  - Node.js 18+ (check: node --version)
+  - npm 9+ or yarn 1.22+ (check: npm --version)
+  - Java Development Kit 17 (check: java -version)
+  - Android Studio with Android SDK installed
+  - An Android device or emulator (Android 8.0 / API 26 minimum)
+  - A Google account (for Drive sync feature)
+  - A Google Cloud project (for OAuth — see Step 5)
+
+
+------------------------------------------------------------------------------
+STEP 1 — Install Expo CLI and EAS CLI
+------------------------------------------------------------------------------
+
+  npm install -g expo-cli eas-cli
+
+  Verify:
+    expo --version
+    eas --version
+
+
+------------------------------------------------------------------------------
+STEP 2 — Install project dependencies
+------------------------------------------------------------------------------
+
+  Navigate to the project folder:
+    cd expense_tracker_app
+
+  Install dependencies:
+    npm install
+
+  If you see peer dependency warnings, they are safe to ignore for now.
+
+
+------------------------------------------------------------------------------
+STEP 3 — Configure Android Studio
+------------------------------------------------------------------------------
+
+  1. Open Android Studio
+  2. Go to: SDK Manager → SDK Tools
+  3. Install:
+       - Android SDK Build-Tools 34
+       - Android Emulator
+       - Android SDK Platform-Tools
+  4. Set ANDROID_HOME environment variable:
+       Windows: Add to System Environment Variables
+         ANDROID_HOME = C:\Users\<you>\AppData\Local\Android\Sdk
+         Add to PATH: %ANDROID_HOME%\platform-tools
+  5. Verify: adb --version
+
+
+------------------------------------------------------------------------------
+STEP 4 — Set up the Android emulator (or use a physical device)
+------------------------------------------------------------------------------
+
+  EMULATOR:
+    1. Android Studio → Device Manager → Create Device
+    2. Choose: Pixel 6, API 34
+    3. Start the emulator before running the app
+
+  PHYSICAL DEVICE:
+    1. Enable Developer Options on your Android phone:
+       Settings → About Phone → tap Build Number 7 times
+    2. Enable USB Debugging in Developer Options
+    3. Connect via USB
+    4. Verify: adb devices (should list your device)
+
+
+------------------------------------------------------------------------------
+STEP 5 — Set up Google OAuth for Drive Sync
+------------------------------------------------------------------------------
+
+  1. Go to: https://console.cloud.google.com/
+  2. Create a new project (or use an existing one)
+  3. Enable the Google Drive API:
+       APIs & Services → Enable APIs → Search "Google Drive API" → Enable
+  4. Create OAuth credentials:
+       APIs & Services → Credentials → Create Credentials → OAuth Client ID
+         - Application type: Android
+         - Package name: com.yourname.smartexpense (must match app.json)
+         - SHA-1 fingerprint: run the command below to get it
+
+       Get debug SHA-1 (for development):
+         Windows: keytool -list -v -keystore "%USERPROFILE%\.android\debug.keystore" -alias androiddebugkey -storepass android -keypass android
+         Mac/Linux: keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android
+
+  5. Also create a Web Client ID (needed for Google Sign-In token exchange):
+       APIs & Services → Credentials → Create Credentials → OAuth Client ID
+         - Application type: Web application
+         - Copy the Client ID
+
+  6. Update app.json:
+       Replace "YOUR_GOOGLE_WEB_CLIENT_ID" with your Web Client ID
+
+  7. Update src/sync/GoogleDriveService.js:
+       Set the webClientId in GoogleSignin.configure()
+
+
+------------------------------------------------------------------------------
+STEP 6 — Build and run the app (development build)
+------------------------------------------------------------------------------
+
+  Because this project uses native modules (SMS listener, secure store,
+  biometric auth), you CANNOT use Expo Go. You need a development build.
+
+  Build a dev client on your connected device/emulator:
+    npx expo run:android
+
+  This will:
+    - Compile the native Android code
+    - Install the app on your device/emulator
+    - Start Metro bundler
+
+  First build takes 5–10 minutes. Subsequent builds are faster.
+
+  For subsequent launches (after first build):
+    npx expo start --dev-client
+
+
+------------------------------------------------------------------------------
+STEP 7 — Grant permissions on the device
+------------------------------------------------------------------------------
+
+  On first launch:
+    1. The app will ask for SMS permissions → Grant both READ and RECEIVE
+    2. The app will ask for biometric permission → Grant if desired
+
+  To re-grant manually:
+    Settings → Apps → SmartExpense → Permissions
+
+
+------------------------------------------------------------------------------
+STEP 8 — Run tests
+------------------------------------------------------------------------------
+
+  Unit and integration tests (no device needed):
+    npm test
+
+  Watch mode:
+    npm test -- --watch
+
+  Spec contract tests only:
+    npm test tests/spec-validation/
+
+  Coverage report:
+    npm run test:coverage
+
+
+------------------------------------------------------------------------------
+STEP 9 — Building a release APK (when ready to distribute)
+------------------------------------------------------------------------------
+
+  1. Log in to EAS:
+       eas login
+
+  2. Configure EAS Build (first time only):
+       eas build:configure
+
+  3. Build release APK:
+       eas build --platform android --profile preview
+
+  4. Download the APK from the EAS dashboard and install on device.
+
+
+------------------------------------------------------------------------------
+PROJECT STRUCTURE REMINDER
+------------------------------------------------------------------------------
+
+  specs/          Read this first — source of truth for all behavior
+  src/auth/       PIN and biometric authentication
+  src/database/   SQLite schema and repository
+  src/sms/        SMS listener and parser
+  src/sync/       Google Drive sync and CSV export
+  src/screens/    All app screens
+  src/components/ Reusable UI components
+  src/navigation/ App navigation structure
+  src/utils/      Formatters and constants
+  tests/          Unit, integration, and contract tests
+  SDD-GUIDE.txt   How to develop using SDD (read before coding)
+  SETUP.txt       This file
+
+
+------------------------------------------------------------------------------
+TROUBLESHOOTING
+------------------------------------------------------------------------------
+
+  "Metro bundler not starting"
+    → Delete node_modules/ and run npm install again
+
+  "Build fails: SDK not found"
+    → Check ANDROID_HOME is set correctly in environment variables
+
+  "SMS not being detected"
+    → Check that RECEIVE_SMS permission is granted in device settings
+    → Some Android skins (MIUI, OneUI) have aggressive SMS restriction settings
+
+  "Google Sign-In fails"
+    → Verify the SHA-1 fingerprint in Google Cloud Console matches your debug keystore
+    → Ensure the package name matches exactly
+
+  "expo-secure-store not working on emulator"
+    → Some emulator configurations lack a hardware keystore; use a physical device
+
+==============================================================================

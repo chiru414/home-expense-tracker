@@ -1,0 +1,179 @@
+==============================================================================
+  SPEC DRIVEN DEVELOPMENT (SDD) GUIDE — SmartExpense
+==============================================================================
+
+What is SDD?
+------------
+Spec Driven Development means the SPECIFICATION is written first and becomes
+the single source of truth. Code is written to satisfy the spec — not the other
+way around. Specs are updated before code is changed. This project follows SDD.
+
+
+------------------------------------------------------------------------------
+THE GOLDEN RULE
+------------------------------------------------------------------------------
+
+  >> Update the spec first. Then implement.
+
+If you want to change behavior, change the spec. If you want to add a feature,
+add it to the spec. Code that is not in the spec should not exist.
+
+
+------------------------------------------------------------------------------
+PROJECT SPEC FILES (read these before touching any code)
+------------------------------------------------------------------------------
+
+  specs/00-overview.md        Product goals, tech stack, out of scope
+  specs/01-data-models.md     Data shapes, field types, constraints, enums
+  specs/02-sms-parsing.md     SMS detection logic, patterns, duplicate rules
+  specs/03-auth.md            PIN setup, biometric auth, lock timer rules
+  specs/04-google-drive-sync.md  CSV format, sync process, error scenarios
+  specs/05-ui-flows.md        Screens, navigation, UI states, user flows
+  specs/06-business-rules.md  Validation rules, edge cases, formatting
+
+
+------------------------------------------------------------------------------
+HOW TO DEVELOP A NEW FEATURE
+------------------------------------------------------------------------------
+
+Step 1 — Spec the feature
+  Open the relevant spec file (or create a new one for a major area).
+  Write:
+    - What the feature does (behavior, not implementation)
+    - Data involved (fields, types, constraints)
+    - Edge cases and error scenarios
+    - Acceptance criteria ("this is done when...")
+  Review: Would a developer have no ambiguity reading this?
+
+Step 2 — Review the spec with Claude (or a peer)
+  Ask Claude: "Find any ambiguities, missing edge cases, or contradictions
+  in this spec update." Fix before writing any code.
+
+Step 3 — Write the tests first (TDD inside SDD)
+  Open the matching test file in tests/
+  Write test cases that directly map to each rule in the spec.
+  Tests should FAIL at this point (nothing implemented yet).
+
+Step 4 — Implement to make tests pass
+  Open the matching src/ file.
+  Implement only what the spec and tests require.
+  Do not add features or fields not in the spec.
+
+Step 5 — Validate against the spec contract tests
+  Run: npm test tests/spec-validation/
+  These tests check that the implementation matches the spec's contracts.
+  All must pass before the feature is considered complete.
+
+Step 6 — Update the spec if you discovered something during implementation
+  If reality differs from the spec (e.g., an edge case the spec missed),
+  update the SPEC first, then update the code and tests.
+  Never silently diverge from the spec.
+
+
+------------------------------------------------------------------------------
+HOW TO WORK WITH CLAUDE ON THIS PROJECT
+------------------------------------------------------------------------------
+
+Claude reads specs/00-overview.md and .claude/CLAUDE.md automatically.
+For best results, always tell Claude which spec section applies:
+
+  GOOD: "Implement SmsParser.tryPatterns() per specs/02-sms-parsing.md Pattern Set"
+  BAD:  "Make the SMS parsing work"
+
+  GOOD: "Add a test for duplicate detection per specs/02-sms-parsing.md Duplicate Detection"
+  BAD:  "Write tests for SMS"
+
+  GOOD: "Update specs/04-google-drive-sync.md to add incremental sync, then implement it"
+  BAD:  "Add incremental sync"
+
+If Claude suggests something NOT in the spec, say:
+  "That's not in the spec. Should we update the spec first?"
+
+Claude is instructed (via .claude/CLAUDE.md) to:
+  - Always reference the spec before implementing
+  - Refuse to implement features not in the spec
+  - Flag spec ambiguities before writing code
+  - Never change a spec to match broken code
+
+
+------------------------------------------------------------------------------
+WHEN TO UPDATE A SPEC
+------------------------------------------------------------------------------
+
+  YES — Update the spec when:
+    - Requirements change
+    - A new edge case is discovered
+    - A business rule needs to be refined
+    - A new feature is being added
+    - An error scenario was missed
+
+  NO — Do NOT update the spec to:
+    - Paper over a bug (fix the code instead)
+    - Match behavior that contradicts the stated requirement
+    - Remove a rule because it's hard to implement
+
+
+------------------------------------------------------------------------------
+SPEC CHANGE CHECKLIST
+------------------------------------------------------------------------------
+
+Before changing a spec, answer:
+  [ ] What is the reason for this change?
+  [ ] Does this change break any existing tests?
+  [ ] Does this change affect other spec files? (Update those too)
+  [ ] Have tests been updated to reflect the new spec?
+  [ ] Has the implementation been updated?
+
+
+------------------------------------------------------------------------------
+FILE NAMING CONVENTIONS
+------------------------------------------------------------------------------
+
+  specs/NN-name.md            Numbered spec files (NN keeps them ordered)
+  src/module/Name.js          PascalCase for classes/services
+  src/module/camelCase.js     camelCase for utilities
+  tests/unit/Name.test.js     Mirror the src/ filename
+  tests/integration/Name.test.js
+
+
+------------------------------------------------------------------------------
+TEST STRUCTURE
+------------------------------------------------------------------------------
+
+  tests/unit/             Pure function tests. No DB, no device, no network.
+                          Fast. Must run without any native modules.
+
+  tests/integration/      Tests that use SQLite (in-memory) or mock external
+                          services. Slower but verify end-to-end module behavior.
+
+  tests/spec-validation/  Contract tests derived directly from the spec.
+                          These are the acceptance criteria. ALL must pass.
+
+Run tests:
+  npm test                    Run all tests
+  npm test -- --watch         Watch mode
+  npm test tests/unit/        Run only unit tests
+  npm test tests/spec-validation/  Run contract tests
+
+
+------------------------------------------------------------------------------
+COMMON MISTAKES TO AVOID
+------------------------------------------------------------------------------
+
+  1. Writing code before updating the spec
+     → Always spec first.
+
+  2. Adding "nice to have" fields not in the data model spec
+     → Ask: "Is this in specs/01-data-models.md?" If not, add it there first.
+
+  3. Changing behavior without updating the spec
+     → The spec and the code must always agree. No silent divergence.
+
+  4. Skipping contract tests because "unit tests already cover it"
+     → Contract tests verify spec conformance. Unit tests verify logic.
+        Both are needed.
+
+  5. Storing implementation notes in spec files
+     → Specs describe WHAT, not HOW. Keep implementation decisions in code.
+
+==============================================================================
